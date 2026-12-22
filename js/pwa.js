@@ -1,0 +1,203 @@
+/* Service Worker registration + smart Mobile & Tablet Install App popup */
+window.SKYBOUND_PWA = (() => {
+  const COOLDOWN_MS = 3 * 24 * 60 * 60 * 1000; // 3 days after dismiss
+  let deferredPrompt = null;
+  let popupEl = null;
+  let headerInstallBtn = null;
+  let installed = false;
+
+  function isStandalone() {
+    return (
+      window.matchMedia("(display-mode: standalone)").matches ||
+      window.navigator.standalone === true
+    );
+  }
+
+  function isMobileOrTablet() {
+    const ua = navigator.userAgent || "";
+    const uaMatch = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Tablet|Silk/i.test(ua);
+    const iPadOS = navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+    const coarseViewport =
+      window.matchMedia("(pointer: coarse)").matches && window.innerWidth <= 1180;
+    const narrowTouch = navigator.maxTouchPoints > 0 && window.innerWidth <= 1024;
+    return uaMatch || iPadOS || coarseViewport || narrowTouch;
+  }
+
+  function isIOS() {
+    const ua = navigator.userAgent || "";
+    return (
+      /iPhone|iPad|iPod/i.test(ua) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+    );
+  }
+
+  function isAndroid() {
+    return /Android/i.test(navigator.userAgent || "");
+  }
+
+  function canAutoShowPopup() {
+    if (installed || isStandalone()) return false;
+    if (!isMobileOrTablet()) return false;
+    const state = window.SKYBOUND_STORAGE.load();
+    if (state.installDismissedAt && Date.now() - state.installDismissedAt < COOLDOWN_MS) {
+      return false;
+    }
+    return true;
+  }
+
+  function updateInstallContent() {
+    if (!popupEl) return;
+    const actionBtn = popupEl.querySelector("#install-now-btn");
+    const desc = popupEl.querySelector("#install-desc");
+    const steps = popupEl.querySelector("#install-steps");
+
+    if (deferredPrompt) {
+      actionBtn.style.display = "inline-flex";
+      actionBtn.textContent = "Install App";
+      steps.style.display = "none";
+      desc.textContent = "Add SkyBound to your home screen for full-screen play, offline access, and smoother performance.";
+    } else if (isIOS()) {
+      actionBtn.style.display = "none";
+      steps.style.display = "block";
+      steps.innerHTML =
+        "<li>Tap the <strong>Share</strong> icon in Safari</li>" +
+        "<li>Choose <strong>Add to Home Screen</strong></li>" +
+        "<li>Tap <strong>Add</strong> to launch like a native app</li>";
+      desc.textContent = "Play full-screen on your iPhone or iPad—even offline!";
+    } else if (isAndroid()) {
+      actionBtn.style.display = "none";
+      steps.style.display = "block";
+      steps.innerHTML =
+        "<li>Open your browser menu (<strong>⋮</strong>)</li>" +
+        "<li>Tap <strong>Install app</strong> or <strong>Add to Home screen</strong></li>" +
+        "<li>Enjoy SkyBound full-screen like an Android app!</li>";
+      desc.textContent = "Install SkyBound for instant launch and offline play.";
+    } else {
+      actionBtn.style.display = "none";
+      steps.style.display = "block";
+      steps.innerHTML =
+        "<li>Open your browser menu</li>" +
+        "<li>Select <strong>Install SkyBound</strong> or <strong>Add to Home screen</strong></li>";
+      desc.textContent = "Install SkyBound as an app for full-screen play.";
+    }
+  }
+
+  function showPopup(force = false) {
+    if (!popupEl) return;
+    if (installed || isStandalone()) return;
+    if (!force && !canAutoShowPopup()) return;
+    updateInstallContent();
+    popupEl.classList.add("visible");
+    popupEl.setAttribute("aria-hidden", "false");
+  }
+
+  function hidePopup(persistDismiss = false) {
+    if (!popupEl) return;
+    popupEl.classList.remove("visible");
+    popupEl.setAttribute("aria-hidden", "true");
+    if (persistDismiss) {
+      window.SKYBOUND_STORAGE.update({ installDismissedAt: Date.now() });
+    }
+  }
+
+  async function triggerInstall() {
+    window.SKYBOUND_AUDIO.playClick();
+    if (!deferredPrompt) {
+      showPopup(true);
+      return;
+    }
+    try {
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      if (outcome === "accepted") {
+        installed = true;
+        hidePopup(false);
+        if (headerInstallBtn) headerInstallBtn.style.display = "none";
+      } else {
+        hidePopup(true);
+      }
+    } catch {
+      hidePopup(true);
+    }
+  }
+
+  function syncHeaderButton() {
+    if (!headerInstallBtn) return;
+    const shouldShow = !installed && !isStandalone() && (deferredPrompt || isMobileOrTablet());
+    headerInstallBtn.style.display = shouldShow ? "inline-flex" : "none";
+  }
+
+  function init() {
+    popupEl = document.getElementById("install-popup");
+    headerInstallBtn = document.getElementById("header-install-btn");
+
+    const nowBtn = document.getElementById("install-now-btn");
+    const laterBtn = document.getElementById("install-later-btn");
+    const closeBtn = document.getElementById("install-close-btn");
+
+    if (nowBtn) nowBtn.addEventListener("click", triggerInstall);
+    if (laterBtn) laterBtn.addEventListener("click", () => {
+      window.SKYBOUND_AUDIO.playClick();
+      hidePopup(true);
+    });
+    if (closeBtn) closeBtn.addEventListener("click", () => {
+      window.SKYBOUND_AUDIO.playClick();
+      hidePopup(true);
+    });
+    if (headerInstallBtn) {
+      headerInstallBtn.addEventListener("click", () => {
+        window.SKYBOUND_AUDIO.playClick();
+        if (deferredPrompt) {
+          triggerInstall();
+        } else {
+          showPopup(true);
+        }
+      });
+    }
+
+    // Register Service Worker for offline play & fast repeat load
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      syncHeaderButton();
+      if (canAutoShowPopup()) {
+        setTimeout(() => showPopup(false), 1200);
+      } else {
+        updateInstallContent();
+      }
+    });
+
+    window.addEventListener("appinstalled", () => {
+      installed = true;
+      deferredPrompt = null;
+      hidePopup(false);
+      syncHeaderButton();
+    });
+
+    syncHeaderButton();
+
+    // Auto-show friendly install card on mobile/tablet after quick initial paint
+    if (canAutoShowPopup()) {
+      setTimeout(() => {
+        if (!installed && !isStandalone()) {
+          showPopup(false);
+        }
+      }, 1800);
+    }
+  }
+
+  return {
+    init,
+    showPopup,
+    hidePopup,
+    isMobileOrTablet,
+    isStandalone
+  };
+})();

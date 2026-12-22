@@ -2,51 +2,203 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Flappy Bird Game</title>
-  <link rel="stylesheet" href="./flappy.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0e7ad6">
+  <meta name="description" content="SkyBound — A fast, 3D-styled Flappy Bird arcade game with 5 evolving biomes, 10 unlockable birds, progressive difficulty, and offline mobile app support.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="SkyBound">
+  <meta property="og:title" content="SkyBound — Flappy Bird Evolution">
+  <meta property="og:description" content="Fly across 5 living biomes, unlock 10 custom 3D birds, and install on mobile for offline play.">
+  <meta property="og:image" content="./assets/icons/icon-512.png">
+
+  <title>SkyBound — Flappy Bird Evolution</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" href="./assets/icons/favicon-64.png">
+  <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png">
+  <link rel="preload" as="image" href="./assets/birds/bird-01.webp">
+  <link rel="stylesheet" href="./css/styles.css">
 </head>
 <body>
-  <!-- Startup Page -->
-  <div id="startup-page">
-    <img src="./pngwing.com.png" alt="Flappy Bird">
-    <h1>Flappy Bird Game</h1>
-    <p>Select Interface:</p>
-    <button id="desktop-button">Desktop (Spacebar)</button>
-    <button id="mobile-button">Mobile (Touch)</button>
+  <!-- Full-viewport High-DPI Game Canvas -->
+  <canvas id="game-canvas" aria-label="SkyBound Flappy Bird Game Canvas"></canvas>
+
+  <!-- Fast Animated Splash Loader -->
+  <div id="app-loader" role="status" aria-label="Loading SkyBound">
+    <img src="./assets/icons/icon-192.png" alt="SkyBound icon" class="loader-icon">
+    <div class="loader-title">SkyBound</div>
+    <div class="loader-track"><div id="loader-bar"></div></div>
   </div>
 
-  <!-- Level Selection Page -->
-  <div id="level-selection-page">
-    <h2>Select Difficulty Level:</h2>
-    <button id="easy-button">Easy</button>
-    <button id="medium-button">Medium</button>
-    <button id="hard-button">Hard</button>
+  <!-- In-Game HUD -->
+  <div id="hud">
+    <div class="hud-left">
+      <div id="hud-biome">Sunlit Meadow</div>
+      <div class="hud-best-pill">🏆 Best: <span id="hud-best">0</span></div>
+    </div>
+    <div id="hud-score">0</div>
+    <div class="hud-right">
+      <button type="button" id="sound-btn" class="icon-action-btn" aria-label="Toggle Sound" aria-pressed="true">🔊</button>
+      <button type="button" id="pause-btn" class="icon-action-btn" aria-label="Pause Game">⏸</button>
+    </div>
   </div>
 
-  <!-- Game Container -->
-  <div id="game-container">
-    <div id="bird"></div>
-    <div id="score">0</div>
-    <img id="happy-bird" src="./pngwing.com.png" alt="Happy Bird">
-    <div id="new-record">New Record!</div>
+  <!-- Ready-to-Fly Prompt -->
+  <div id="ready-prompt">
+    <div class="tap-badge">✨ Tap or Press Space to Fly</div>
   </div>
 
-  <!-- Controls and Side Panel -->
-  <div id="controls">
-    <img src="./pngwing.com.png" alt="Flappy Bird">
-    <button id="start-button">Start Game</button>
-    <button id="play-again-button">Play Again</button>
-    <div id="highest-score">Highest Score: 0</div>
+  <!-- Main Menu Screen -->
+  <section id="menu-screen" class="screen active" aria-label="Main Menu">
+    <div class="menu-topbar">
+      <div class="chip-badge">
+        <span class="chip-ico" aria-hidden="true">🏆</span> Best: <span id="menu-best">0</span>
+        <span class="chip-sep">·</span>
+        <img src="./assets/birds/bird-01.webp" alt="" class="inline-bird-ico"> <span id="menu-unlock-count">1/10</span>
+      </div>
+      <button type="button" id="header-install-btn" class="icon-action-btn" aria-label="Install App">📲 Install</button>
+    </div>
+
+    <div id="menu-card" class="glass-card">
+      <span class="brand-eyebrow">⚡ 5 Biomes · 10 Birds</span>
+      <h1 class="game-title">SkyBound</h1>
+      <p class="game-subtitle">Soar higher, collect star rings &amp; unlock legendary wings</p>
+
+      <button type="button" id="menu-bird-btn" aria-label="Open Bird Aviary">
+        <div class="menu-bird-preview">
+          <img id="menu-bird-img" src="./assets/birds/bird-01.webp" alt="Sunny Pip">
+        </div>
+        <div class="menu-bird-meta">
+          <span id="menu-bird-tier">LV 1 · Common</span>
+          <strong id="menu-bird-name">Sunny Pip</strong>
+          <div id="next-unlock-wrap">
+            <span id="next-unlock-label">Next: Azure Dart (0/5)</span>
+            <div class="progress-track"><div id="next-unlock-bar"></div></div>
+          </div>
+        </div>
+        <span class="menu-bird-chevron">Change</span>
+      </button>
+
+      <div class="diff-row" role="group" aria-label="Difficulty Mode">
+        <button type="button" class="diff-pill" data-diff="easy">Easy<small>Relaxed</small></button>
+        <button type="button" class="diff-pill selected" data-diff="classic">Classic<small>Balanced</small></button>
+        <button type="button" class="diff-pill" data-diff="pro">Pro<small>Fast</small></button>
+      </div>
+
+      <div class="menu-actions">
+        <button type="button" id="play-btn" class="btn-3d btn-play">▶ Play Now</button>
+        <button type="button" id="open-aviary-btn" class="btn-3d btn-secondary"><img src="./assets/birds/bird-01.webp" alt="" class="btn-bird-ico"> Bird Aviary (10 Wings)</button>
+      </div>
+
+      <p class="menu-hint">Desktop: <strong>Space / ↑ / Click</strong> &nbsp;·&nbsp; Mobile: <strong>Tap anywhere</strong></p>
+    </div>
+  </section>
+
+  <!-- Pause Overlay -->
+  <section id="pause-overlay" class="screen" aria-label="Paused">
+    <div id="pause-card" class="glass-card">
+      <h2>Paused</h2>
+      <div class="menu-actions">
+        <button type="button" id="resume-btn" class="btn-3d btn-play">▶ Resume</button>
+        <button type="button" id="restart-pause-btn" class="btn-3d btn-secondary">↻ Restart</button>
+        <button type="button" id="menu-pause-btn" class="btn-3d btn-ghost">⌂ Main Menu</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Game Over Overlay -->
+  <section id="gameover-overlay" class="screen" aria-label="Game Over">
+    <div id="gameover-card" class="glass-card">
+      <div id="go-new-record">✨ NEW HIGH SCORE</div>
+      <h2>Flight Over!</h2>
+
+      <div class="go-header-row">
+        <div id="go-medal-badge">
+          <span id="go-medal-icon">🪶</span>
+          <span id="go-medal-label">RISING</span>
+        </div>
+        <div class="go-stats">
+          <div class="stat-tile">
+            <small>Score</small>
+            <strong id="go-score">0</strong>
+          </div>
+          <div class="stat-tile">
+            <small>Best</small>
+            <strong id="go-best">0</strong>
+          </div>
+          <div class="stat-tile">
+            <small>Rings</small>
+            <strong id="go-bonus">0</strong>
+          </div>
+        </div>
+      </div>
+
+      <div id="go-unlock-box">
+        <img id="go-unlock-img" src="./assets/birds/bird-02.webp" alt="Next bird">
+        <div id="go-unlock-text"></div>
+        <button type="button" id="go-equip-btn">Equip</button>
+      </div>
+
+      <button type="button" id="play-again-btn" class="btn-3d btn-play">↻ Play Again</button>
+      <div class="btn-row">
+        <button type="button" id="go-aviary-btn" class="btn-3d btn-secondary"><img src="./assets/birds/bird-01.webp" alt="" class="btn-bird-ico"> Birds</button>
+        <button type="button" id="go-menu-btn" class="btn-3d btn-ghost">⌂ Menu</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10-Bird Aviary Modal -->
+  <div id="aviary-modal" class="modal-backdrop" aria-hidden="true" role="dialog" aria-label="Bird Aviary">
+    <div class="aviary-sheet">
+      <div class="aviary-header">
+        <div>
+          <h2>Bird Aviary</h2>
+          <span id="aviary-progress">1 / 10 Unlocked · Best: 0</span>
+        </div>
+        <button type="button" id="aviary-close-btn" class="icon-action-btn" aria-label="Close Aviary">✕</button>
+      </div>
+      <div id="aviary-grid"></div>
+      <div class="aviary-footer">
+        <label class="toggle-label"><input type="checkbox" id="sound-toggle" checked> Sound Effects</label>
+        <label class="toggle-label"><input type="checkbox" id="haptics-toggle" checked> Mobile Vibration</label>
+      </div>
+    </div>
   </div>
 
-  <!-- Mobile Interface -->
-  <div id="mobile-interface">
-    <button id="flap-button">Flap</button>
+  <!-- Live Bird Unlock Toast -->
+  <div id="unlock-toast" role="status" aria-live="polite">
+    <img id="toast-img" src="./assets/birds/bird-02.webp" alt="Unlocked bird">
+    <div>
+      <span id="toast-eyebrow">New Bird Unlocked!</span>
+      <strong id="toast-msg">Azure Dart is now yours!</strong>
+    </div>
   </div>
 
-  <script src="./flappy.js" charset="UTF-8">
-  
-  </script>
+  <!-- Mobile / Tablet Install App Popup -->
+  <aside id="install-popup" aria-hidden="true" role="dialog" aria-label="Install SkyBound App">
+    <div class="install-head">
+      <img src="./assets/icons/icon-192.png" alt="SkyBound app icon" class="install-app-icon">
+      <div class="install-head-copy">
+        <strong>Install SkyBound App</strong>
+        <span>Fast · Full-Screen · Works Offline</span>
+      </div>
+      <button type="button" id="install-close-btn" aria-label="Close install popup">×</button>
+    </div>
+    <p id="install-desc">Add SkyBound to your home screen for full-screen play, offline access, and smoother performance.</p>
+    <ol id="install-steps"></ol>
+    <div class="install-actions">
+      <button type="button" id="install-now-btn" class="btn-3d btn-play">Install App</button>
+      <button type="button" id="install-later-btn">Maybe Later</button>
+    </div>
+  </aside>
+
+  <script src="./js/config.js" defer></script>
+  <script src="./js/storage.js" defer></script>
+  <script src="./js/audio.js" defer></script>
+  <script src="./js/pwa.js" defer></script>
+  <script src="./js/renderer.js" defer></script>
+  <script src="./js/game.js" defer></script>
+  <script src="./js/ui.js" defer></script>
 </body>
 </html>

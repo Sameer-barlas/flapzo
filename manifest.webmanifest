@@ -1,0 +1,32 @@
+{
+  "name": "SkyBound — Flappy Bird Evolution",
+  "short_name": "SkyBound",
+  "description": "Soar through 5 evolving biomes, unlock 10 custom 3D birds, and beat your high score in this fast, mobile-ready arcade game.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1429",
+  "theme_color": "#0e7ad6",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    {
+      "src": "./assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
