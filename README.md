@@ -2,6 +2,7 @@
 
 A fast, mobile-ready, 3D-styled redesign of **myflappybird** — zero frameworks, zero build step, instant offline PWA play.
 
+**Live Game (Vercel):** https://flapzo.vercel.app/  
 **Live Game (GitHub Pages):** https://sameer-barlas.github.io/myflappybird/
 
 ## Highlights
