@@ -1,6 +1,7 @@
 /* Safe localStorage persistence for high scores, unlocks, and preferences */
-window.SKYBOUND_STORAGE = (() => {
-  const KEY = "skybound_flappy_state_v1";
+window.FLAPZO_STORAGE = (() => {
+  const KEY = "flapzo_state_v1";
+  const LEGACY_KEY = "skybound_flappy_state_v1";
 
   const DEFAULTS = {
     highScore: 0,
@@ -18,7 +19,7 @@ window.SKYBOUND_STORAGE = (() => {
 
   function load() {
     try {
-      const raw = localStorage.getItem(KEY);
+      const raw = localStorage.getItem(KEY) || localStorage.getItem(LEGACY_KEY);
       if (!raw) return { ...DEFAULTS };
       const parsed = JSON.parse(raw);
       return { ...DEFAULTS, ...parsed };

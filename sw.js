@@ -1,4 +1,4 @@
-const CACHE_VERSION = "skybound-v1.0.0";
+const CACHE_VERSION = "flapzo-v1.0.0";
 const CORE_ASSETS = [
   "./",
   "./index.html",

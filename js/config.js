@@ -1,5 +1,5 @@
 /* Game configuration: 10 unlockable birds, 5 dynamic biomes, and difficulty curves */
-window.SKYBOUND_CONFIG = (() => {
+window.FLAPZO_CONFIG = (() => {
   const BIRDS = [
     {
       id: "bird-01",

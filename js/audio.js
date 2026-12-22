@@ -1,5 +1,5 @@
 /* Procedural Web Audio API synthesizer — zero external audio files for instant load */
-window.SKYBOUND_AUDIO = (() => {
+window.FLAPZO_AUDIO = (() => {
   let ctx = null;
   let enabled = true;
 

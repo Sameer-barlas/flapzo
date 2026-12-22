@@ -1,6 +1,6 @@
 /* High-DPI HTML5 Canvas Renderer: 5 smooth biomes, 3D pipes, birds, aurora, particles */
-window.SKYBOUND_RENDERER = (() => {
-  const { BIOMES, BIRDS } = window.SKYBOUND_CONFIG;
+window.FLAPZO_RENDERER = (() => {
+  const { BIOMES, BIRDS } = window.FLAPZO_CONFIG;
 
   const spriteCache = new Map();
   let loadedCount = 0;

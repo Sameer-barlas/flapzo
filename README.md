@@ -1,4 +1,4 @@
-# SkyBound — Flappy Bird Evolution
+# Flapzo — Flappy Bird Evolution
 
 A fast, mobile-ready, 3D-styled redesign of **myflappybird** — zero frameworks, zero build step, instant offline PWA play.
 

@@ -1,6 +1,6 @@
 /* UI Controller: 3D tilt cards, HUD, 10-Bird Aviary modal, Game Over, Unlock Toasts */
-window.SKYBOUND_UI = (() => {
-  const { BIRDS, DIFFICULTIES, getBirdById, getNextLockedBird, getUnlockedBirds } = window.SKYBOUND_CONFIG;
+window.FLAPZO_UI = (() => {
+  const { BIRDS, DIFFICULTIES, getBirdById, getNextLockedBird, getUnlockedBirds } = window.FLAPZO_CONFIG;
 
   const $ = (id) => document.getElementById(id);
 
@@ -42,7 +42,7 @@ window.SKYBOUND_UI = (() => {
   }
 
   function refreshMenuSummary() {
-    const st = window.SKYBOUND_GAME.getState();
+    const st = window.FLAPZO_GAME.getState();
     const bird = getBirdById(st.selectedBirdId);
     const unlocked = getUnlockedBirds(st.highScore).length;
     const nextBird = getNextLockedBird(st.highScore);
@@ -81,7 +81,7 @@ window.SKYBOUND_UI = (() => {
   }
 
   function renderAviary() {
-    const st = window.SKYBOUND_GAME.getState();
+    const st = window.FLAPZO_GAME.getState();
     const unlockedCount = getUnlockedBirds(st.highScore).length;
     els.aviaryProgress.textContent = `${unlockedCount} / ${BIRDS.length} Unlocked · Best: ${st.highScore}`;
 
@@ -125,9 +125,9 @@ window.SKYBOUND_UI = (() => {
     els.aviaryGrid.querySelectorAll(".bird-card").forEach((card) => {
       card.addEventListener("click", () => {
         const id = card.dataset.birdId;
-        const ok = window.SKYBOUND_GAME.selectBird(id);
+        const ok = window.FLAPZO_GAME.selectBird(id);
         if (ok) {
-          window.SKYBOUND_AUDIO.playClick();
+          window.FLAPZO_AUDIO.playClick();
           renderAviary();
           refreshMenuSummary();
         } else {
@@ -142,14 +142,14 @@ window.SKYBOUND_UI = (() => {
   }
 
   function openAviary() {
-    window.SKYBOUND_AUDIO.playClick();
+    window.FLAPZO_AUDIO.playClick();
     renderAviary();
     els.aviaryModal.classList.add("visible");
     els.aviaryModal.setAttribute("aria-hidden", "false");
   }
 
   function closeAviary() {
-    window.SKYBOUND_AUDIO.playClick();
+    window.FLAPZO_AUDIO.playClick();
     els.aviaryModal.classList.remove("visible");
     els.aviaryModal.setAttribute("aria-hidden", "true");
   }
@@ -171,7 +171,7 @@ window.SKYBOUND_UI = (() => {
   }
 
   function syncSettingButtons() {
-    const st = window.SKYBOUND_GAME.getState();
+    const st = window.FLAPZO_GAME.getState();
     els.soundBtn.setAttribute("aria-pressed", String(st.soundEnabled));
     els.soundBtn.innerHTML = st.soundEnabled ? "🔊" : "🔇";
     els.soundBtn.title = st.soundEnabled ? "Mute Sound" : "Enable Sound";
@@ -201,8 +201,8 @@ window.SKYBOUND_UI = (() => {
       els.goUnlockText.innerHTML = `<strong>Unlocked ${latest.name}!</strong><span>Equip it now in the Bird Aviary</span>`;
       els.goEquipBtn.style.display = "inline-flex";
       els.goEquipBtn.onclick = () => {
-        window.SKYBOUND_AUDIO.playClick();
-        window.SKYBOUND_GAME.selectBird(latest.id);
+        window.FLAPZO_AUDIO.playClick();
+        window.FLAPZO_GAME.selectBird(latest.id);
         refreshMenuSummary();
         els.goEquipBtn.textContent = "Equipped ✓";
         els.goEquipBtn.disabled = true;
@@ -293,7 +293,7 @@ window.SKYBOUND_UI = (() => {
       hideLoader();
     }, 900);
 
-    window.SKYBOUND_GAME.init(
+    window.FLAPZO_GAME.init(
       els.canvas,
       {
         onStateChange: showScreen,
@@ -329,16 +329,16 @@ window.SKYBOUND_UI = (() => {
     // Difficulty buttons
     document.querySelectorAll(".diff-pill").forEach((btn) => {
       btn.addEventListener("click", () => {
-        window.SKYBOUND_AUDIO.playClick();
-        window.SKYBOUND_GAME.setDifficulty(btn.dataset.diff);
+        window.FLAPZO_AUDIO.playClick();
+        window.FLAPZO_GAME.setDifficulty(btn.dataset.diff);
         refreshMenuSummary();
       });
     });
 
     // Primary navigation buttons
     els.playBtn.addEventListener("click", () => {
-      window.SKYBOUND_AUDIO.playClick();
-      window.SKYBOUND_GAME.startReady();
+      window.FLAPZO_AUDIO.playClick();
+      window.FLAPZO_GAME.startReady();
     });
     els.openAviaryBtn.addEventListener("click", openAviary);
     els.menuBirdBtn.addEventListener("click", openAviary);
@@ -350,51 +350,51 @@ window.SKYBOUND_UI = (() => {
     // HUD controls
     els.pauseBtn.addEventListener("click", (e) => {
       e.stopPropagation();
-      window.SKYBOUND_AUDIO.playClick();
-      window.SKYBOUND_GAME.togglePause();
+      window.FLAPZO_AUDIO.playClick();
+      window.FLAPZO_GAME.togglePause();
     });
     els.soundBtn.addEventListener("click", (e) => {
       e.stopPropagation();
-      const next = !window.SKYBOUND_GAME.getState().soundEnabled;
-      window.SKYBOUND_GAME.setSoundEnabled(next);
+      const next = !window.FLAPZO_GAME.getState().soundEnabled;
+      window.FLAPZO_GAME.setSoundEnabled(next);
       syncSettingButtons();
-      if (next) window.SKYBOUND_AUDIO.playClick();
+      if (next) window.FLAPZO_AUDIO.playClick();
     });
 
     // Pause overlay buttons
     els.resumeBtn.addEventListener("click", () => {
-      window.SKYBOUND_AUDIO.playClick();
-      window.SKYBOUND_GAME.togglePause();
+      window.FLAPZO_AUDIO.playClick();
+      window.FLAPZO_GAME.togglePause();
     });
     els.restartPauseBtn.addEventListener("click", () => {
-      window.SKYBOUND_AUDIO.playClick();
-      window.SKYBOUND_GAME.startReady();
+      window.FLAPZO_AUDIO.playClick();
+      window.FLAPZO_GAME.startReady();
     });
     els.menuPauseBtn.addEventListener("click", () => {
-      window.SKYBOUND_AUDIO.playClick();
-      window.SKYBOUND_GAME.goToMenu();
+      window.FLAPZO_AUDIO.playClick();
+      window.FLAPZO_GAME.goToMenu();
     });
 
     // Game Over buttons
     els.playAgainBtn.addEventListener("click", () => {
-      window.SKYBOUND_AUDIO.playClick();
-      window.SKYBOUND_GAME.startReady();
+      window.FLAPZO_AUDIO.playClick();
+      window.FLAPZO_GAME.startReady();
     });
     els.goAviaryBtn.addEventListener("click", openAviary);
     els.goMenuBtn.addEventListener("click", () => {
-      window.SKYBOUND_AUDIO.playClick();
-      window.SKYBOUND_GAME.goToMenu();
+      window.FLAPZO_AUDIO.playClick();
+      window.FLAPZO_GAME.goToMenu();
     });
 
     // Settings toggles inside Aviary footer
     els.soundToggle.addEventListener("change", () => {
-      window.SKYBOUND_GAME.setSoundEnabled(els.soundToggle.checked);
+      window.FLAPZO_GAME.setSoundEnabled(els.soundToggle.checked);
       syncSettingButtons();
-      if (els.soundToggle.checked) window.SKYBOUND_AUDIO.playClick();
+      if (els.soundToggle.checked) window.FLAPZO_AUDIO.playClick();
     });
     els.hapticsToggle.addEventListener("change", () => {
-      window.SKYBOUND_GAME.setHapticsEnabled(els.hapticsToggle.checked);
-      window.SKYBOUND_AUDIO.playClick();
+      window.FLAPZO_GAME.setHapticsEnabled(els.hapticsToggle.checked);
+      window.FLAPZO_AUDIO.playClick();
     });
 
     syncSettingButtons();
@@ -402,7 +402,7 @@ window.SKYBOUND_UI = (() => {
     showScreen("menu");
 
     // Initialize PWA & mobile/tablet install popup
-    window.SKYBOUND_PWA.init();
+    window.FLAPZO_PWA.init();
   }
 
   document.addEventListener("DOMContentLoaded", init);

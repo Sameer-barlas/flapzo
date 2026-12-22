@@ -1,6 +1,6 @@
 /* Decoupled delta-time game engine: smooth physics, progressive difficulty, unlocks & particles */
-window.SKYBOUND_GAME = (() => {
-  const { BIRDS, DIFFICULTIES, getBirdById } = window.SKYBOUND_CONFIG;
+window.FLAPZO_GAME = (() => {
+  const { BIRDS, DIFFICULTIES, getBirdById } = window.FLAPZO_CONFIG;
 
   let canvas = null;
   let ctx = null;
@@ -228,7 +228,7 @@ window.SKYBOUND_GAME = (() => {
   }
 
   function flap() {
-    window.SKYBOUND_AUDIO.unlock();
+    window.FLAPZO_AUDIO.unlock();
 
     if (mode === "ready") {
       mode = "playing";
@@ -243,7 +243,7 @@ window.SKYBOUND_GAME = (() => {
     bird.scaleY = 1.22;
     bird.flapPulse = 0;
 
-    window.SKYBOUND_AUDIO.playFlap();
+    window.FLAPZO_AUDIO.playFlap();
     vibrate(8);
 
     const bCfg = getBirdById(selectedBirdId);
@@ -268,12 +268,12 @@ window.SKYBOUND_GAME = (() => {
     score += amount;
     if (isBonus) {
       runBonus += amount;
-      window.SKYBOUND_AUDIO.playBonusRing();
+      window.FLAPZO_AUDIO.playBonusRing();
       vibrate(14);
       spawnBurst(x, y, ["#fef08a", "#fbbf24", "#ffffff"], 14, "star");
       spawnFloatingText(x, y - 22, `+${amount} ★`, "#fde047", 26);
     } else {
-      window.SKYBOUND_AUDIO.playScore(score);
+      window.FLAPZO_AUDIO.playScore(score);
       spawnFloatingText(bird.x + 12, bird.y - 34, "+1", "#ffffff", 20);
     }
 
@@ -281,11 +281,11 @@ window.SKYBOUND_GAME = (() => {
     if (score > highScore) {
       highScore = score;
       runNewRecord = true;
-      window.SKYBOUND_STORAGE.update({ highScore });
+      window.FLAPZO_STORAGE.update({ highScore });
 
       if (!newRecordTriggered && highScore >= 3) {
         newRecordTriggered = true;
-        window.SKYBOUND_AUDIO.playNewRecord();
+        window.FLAPZO_AUDIO.playNewRecord();
         spawnBurst(bird.x + 20, bird.y - 20, ["#fde047", "#fb7185", "#38bdf8", "#4ade80"], 26, "confetti");
         spawnFloatingText(viewW * 0.5, groundY * 0.26, "NEW RECORD!", "#fde047", 30);
       }
@@ -296,7 +296,7 @@ window.SKYBOUND_GAME = (() => {
           // Was it locked before this run?
           if (score - amount < b.unlockScore) {
             runUnlockedIds.push(b.id);
-            window.SKYBOUND_AUDIO.playUnlock();
+            window.FLAPZO_AUDIO.playUnlock();
             spawnBurst(viewW * 0.5, groundY * 0.34, ["#fde047", b.accent, "#ffffff"], 32, "confetti");
             callbacks.onUnlock(b);
           }
@@ -315,14 +315,14 @@ window.SKYBOUND_GAME = (() => {
     shakeMag = 11;
     flashAlpha = 0.72;
 
-    window.SKYBOUND_AUDIO.playHit();
+    window.FLAPZO_AUDIO.playHit();
     vibrate([25, 30, 45]);
 
     const bCfg = getBirdById(selectedBirdId);
     spawnBurst(bird.x, bird.y, [...bCfg.trailColors, "#ffffff"], 22, "circle");
 
-    const st = window.SKYBOUND_STORAGE.load();
-    window.SKYBOUND_STORAGE.update({
+    const st = window.FLAPZO_STORAGE.load();
+    window.FLAPZO_STORAGE.update({
       highScore,
       totalGames: (st.totalGames || 0) + 1,
       totalPipes: (st.totalPipes || 0) + score
@@ -530,7 +530,7 @@ window.SKYBOUND_GAME = (() => {
     const shakeX = shakeTimer > 0 ? (Math.random() - 0.5) * shakeMag * (shakeTimer / 0.34) * 2 : 0;
     const shakeY = shakeTimer > 0 ? (Math.random() - 0.5) * shakeMag * (shakeTimer / 0.34) * 2 : 0;
 
-    const biomeName = window.SKYBOUND_RENDERER.render(ctx, {
+    const biomeName = window.FLAPZO_RENDERER.render(ctx, {
       w: viewW,
       h: viewH,
       groundY,
@@ -580,7 +580,7 @@ window.SKYBOUND_GAME = (() => {
   }
 
   function startReady() {
-    window.SKYBOUND_AUDIO.unlock();
+    window.FLAPZO_AUDIO.unlock();
     resetRun();
     mode = "ready";
     callbacks.onStateChange(mode);
@@ -606,26 +606,26 @@ window.SKYBOUND_GAME = (() => {
   function setDifficulty(id) {
     if (!DIFFICULTIES[id]) return;
     difficultyId = id;
-    window.SKYBOUND_STORAGE.update({ difficulty: id });
+    window.FLAPZO_STORAGE.update({ difficulty: id });
   }
 
   function selectBird(id) {
     const b = getBirdById(id);
     if (highScore < b.unlockScore) return false;
     selectedBirdId = b.id;
-    window.SKYBOUND_STORAGE.update({ selectedBirdId: b.id });
+    window.FLAPZO_STORAGE.update({ selectedBirdId: b.id });
     return true;
   }
 
   function setSoundEnabled(val) {
     soundEnabled = Boolean(val);
-    window.SKYBOUND_AUDIO.setEnabled(soundEnabled);
-    window.SKYBOUND_STORAGE.update({ soundEnabled });
+    window.FLAPZO_AUDIO.setEnabled(soundEnabled);
+    window.FLAPZO_STORAGE.update({ soundEnabled });
   }
 
   function setHapticsEnabled(val) {
     hapticsEnabled = Boolean(val);
-    window.SKYBOUND_STORAGE.update({ hapticsEnabled });
+    window.FLAPZO_STORAGE.update({ hapticsEnabled });
   }
 
   function init(canvasEl, cbs, onAssetProgress) {
@@ -633,12 +633,12 @@ window.SKYBOUND_GAME = (() => {
     ctx = canvas.getContext("2d", { alpha: false });
     if (cbs) callbacks = { ...callbacks, ...cbs };
 
-    const st = window.SKYBOUND_STORAGE.load();
+    const st = window.FLAPZO_STORAGE.load();
     highScore = st.highScore || 0;
     difficultyId = st.difficulty || "classic";
     soundEnabled = st.soundEnabled !== false;
     hapticsEnabled = st.hapticsEnabled !== false;
-    window.SKYBOUND_AUDIO.setEnabled(soundEnabled);
+    window.FLAPZO_AUDIO.setEnabled(soundEnabled);
 
     // Ensure selected bird is actually unlocked
     const candidate = getBirdById(st.selectedBirdId);
@@ -648,7 +648,7 @@ window.SKYBOUND_GAME = (() => {
     window.addEventListener("resize", resize);
     window.addEventListener("orientationchange", () => setTimeout(resize, 120));
 
-    window.SKYBOUND_RENDERER.preloadSprites(onAssetProgress);
+    window.FLAPZO_RENDERER.preloadSprites(onAssetProgress);
 
     // Keyboard controls
     document.addEventListener("keydown", (e) => {

@@ -1,5 +1,5 @@
 /* Service Worker registration + smart Mobile & Tablet Install App popup */
-window.SKYBOUND_PWA = (() => {
+window.FLAPZO_PWA = (() => {
   const COOLDOWN_MS = 3 * 24 * 60 * 60 * 1000; // 3 days after dismiss
   let deferredPrompt = null;
   let popupEl = null;
@@ -38,7 +38,7 @@ window.SKYBOUND_PWA = (() => {
   function canAutoShowPopup() {
     if (installed || isStandalone()) return false;
     if (!isMobileOrTablet()) return false;
-    const state = window.SKYBOUND_STORAGE.load();
+    const state = window.FLAPZO_STORAGE.load();
     if (state.installDismissedAt && Date.now() - state.installDismissedAt < COOLDOWN_MS) {
       return false;
     }
@@ -55,7 +55,7 @@ window.SKYBOUND_PWA = (() => {
       actionBtn.style.display = "inline-flex";
       actionBtn.textContent = "Install App";
       steps.style.display = "none";
-      desc.textContent = "Add SkyBound to your home screen for full-screen play, offline access, and smoother performance.";
+      desc.textContent = "Add Flapzo to your home screen for full-screen play, offline access, and smoother performance.";
     } else if (isIOS()) {
       actionBtn.style.display = "none";
       steps.style.display = "block";
@@ -70,15 +70,15 @@ window.SKYBOUND_PWA = (() => {
       steps.innerHTML =
         "<li>Open your browser menu (<strong>⋮</strong>)</li>" +
         "<li>Tap <strong>Install app</strong> or <strong>Add to Home screen</strong></li>" +
-        "<li>Enjoy SkyBound full-screen like an Android app!</li>";
-      desc.textContent = "Install SkyBound for instant launch and offline play.";
+        "<li>Enjoy Flapzo full-screen like an Android app!</li>";
+      desc.textContent = "Install Flapzo for instant launch and offline play.";
     } else {
       actionBtn.style.display = "none";
       steps.style.display = "block";
       steps.innerHTML =
         "<li>Open your browser menu</li>" +
-        "<li>Select <strong>Install SkyBound</strong> or <strong>Add to Home screen</strong></li>";
-      desc.textContent = "Install SkyBound as an app for full-screen play.";
+        "<li>Select <strong>Install Flapzo</strong> or <strong>Add to Home screen</strong></li>";
+      desc.textContent = "Install Flapzo as an app for full-screen play.";
     }
   }
 
@@ -96,12 +96,12 @@ window.SKYBOUND_PWA = (() => {
     popupEl.classList.remove("visible");
     popupEl.setAttribute("aria-hidden", "true");
     if (persistDismiss) {
-      window.SKYBOUND_STORAGE.update({ installDismissedAt: Date.now() });
+      window.FLAPZO_STORAGE.update({ installDismissedAt: Date.now() });
     }
   }
 
   async function triggerInstall() {
-    window.SKYBOUND_AUDIO.playClick();
+    window.FLAPZO_AUDIO.playClick();
     if (!deferredPrompt) {
       showPopup(true);
       return;
@@ -138,16 +138,16 @@ window.SKYBOUND_PWA = (() => {
 
     if (nowBtn) nowBtn.addEventListener("click", triggerInstall);
     if (laterBtn) laterBtn.addEventListener("click", () => {
-      window.SKYBOUND_AUDIO.playClick();
+      window.FLAPZO_AUDIO.playClick();
       hidePopup(true);
     });
     if (closeBtn) closeBtn.addEventListener("click", () => {
-      window.SKYBOUND_AUDIO.playClick();
+      window.FLAPZO_AUDIO.playClick();
       hidePopup(true);
     });
     if (headerInstallBtn) {
       headerInstallBtn.addEventListener("click", () => {
-        window.SKYBOUND_AUDIO.playClick();
+        window.FLAPZO_AUDIO.playClick();
         if (deferredPrompt) {
           triggerInstall();
         } else {
