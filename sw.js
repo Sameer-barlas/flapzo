@@ -1,4 +1,4 @@
-const CACHE_VERSION = "flapzo-v1.0.0";
+const CACHE_VERSION = "flapzo-v1.1.0";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -31,9 +31,23 @@ const CORE_ASSETS = [
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_VERSION)
-      .then((cache) => cache.addAll(CORE_ASSETS))
+      .then((cache) =>
+        Promise.all(
+          CORE_ASSETS.map((url) =>
+            fetch(new Request(url, { cache: "reload" }))
+              .then((res) => (res && res.ok ? cache.put(url, res) : null))
+              .catch(() => null)
+          )
+        )
+      )
       .then(() => self.skipWaiting())
   );
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener("activate", (event) => {
@@ -53,23 +67,36 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for HTML navigations so updates ship fast
-  if (event.request.mode === "navigate") {
+  const isCodeAsset =
+    event.request.mode === "navigate" ||
+    url.pathname.endsWith(".html") ||
+    url.pathname.endsWith(".js") ||
+    url.pathname.endsWith(".css") ||
+    url.pathname.endsWith(".webmanifest");
+
+  // Network-first for HTML, JS, CSS, and manifest so installed users auto-update immediately
+  if (isCodeAsset) {
     event.respondWith(
       fetch(event.request)
         .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_VERSION).then((cache) => cache.put("./index.html", copy));
+          if (response && response.status === 200) {
+            const copy = response.clone();
+            const cacheKey = event.request.mode === "navigate" ? "./index.html" : event.request;
+            caches.open(CACHE_VERSION).then((cache) => cache.put(cacheKey, copy));
+          }
           return response;
         })
-        .catch(() => caches.match("./index.html"))
+        .catch(() =>
+          caches.match(event.request, { ignoreSearch: true })
+            .then((cached) => cached || (event.request.mode === "navigate" ? caches.match("./index.html") : undefined))
+        )
     );
     return;
   }
 
-  // Cache-first for sprites, icons, CSS, and JS
+  // Cache-first for immutable bird sprites and icons (fast offline-ready loads)
   event.respondWith(
-    caches.match(event.request).then((cached) => {
+    caches.match(event.request, { ignoreSearch: true }).then((cached) => {
       if (cached) return cached;
       return fetch(event.request).then((response) => {
         if (!response || response.status !== 200) return response;

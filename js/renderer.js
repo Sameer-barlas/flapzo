@@ -3,13 +3,152 @@ window.FLAPZO_RENDERER = (() => {
   const { BIOMES, BIRDS } = window.FLAPZO_CONFIG;
 
   const spriteCache = new Map();
+  const rigCache = new Map();
   let loadedCount = 0;
+
+  // Per-bird normalized wing shoulder pivot & polygon mask (0..1 sprite coords)
+  // Carefully avoids each bird's crest, crown, head, and tail
+  const DEFAULT_WING_RIG = {
+    pivotX: 0.47,
+    pivotY: 0.47,
+    poly: [
+      [0.0, 0.0],
+      [0.49, 0.0],
+      [0.51, 0.34],
+      [0.48, 0.49],
+      [0.37, 0.54],
+      [0.18, 0.53],
+      [0.0, 0.46]
+    ]
+  };
+
+  const BIRD_WING_RIGS = {
+    "bird-01": {
+      pivotX: 0.47,
+      pivotY: 0.46,
+      poly: [[0, 0], [0.5, 0], [0.51, 0.34], [0.48, 0.49], [0.36, 0.52], [0.16, 0.49], [0, 0.45]]
+    },
+    "bird-02": {
+      pivotX: 0.46,
+      pivotY: 0.47,
+      poly: [[0, 0], [0.49, 0], [0.5, 0.34], [0.47, 0.49], [0.36, 0.52], [0.14, 0.48], [0, 0.44]]
+    },
+    "bird-03": {
+      pivotX: 0.45,
+      pivotY: 0.48,
+      poly: [[0, 0], [0.47, 0], [0.48, 0.32], [0.46, 0.5], [0.36, 0.58], [0.14, 0.54], [0, 0.48]]
+    },
+    "bird-04": {
+      pivotX: 0.47,
+      pivotY: 0.46,
+      poly: [[0, 0], [0.5, 0], [0.5, 0.34], [0.48, 0.49], [0.38, 0.51], [0.16, 0.48], [0, 0.44]]
+    },
+    "bird-05": {
+      pivotX: 0.47,
+      pivotY: 0.48,
+      poly: [[0, 0], [0.49, 0], [0.5, 0.35], [0.48, 0.51], [0.37, 0.55], [0.16, 0.51], [0, 0.46]]
+    },
+    "bird-06": {
+      pivotX: 0.46,
+      pivotY: 0.46,
+      poly: [[0, 0], [0.49, 0], [0.49, 0.33], [0.47, 0.48], [0.36, 0.51], [0.14, 0.47], [0, 0.43]]
+    },
+    "bird-07": {
+      pivotX: 0.47,
+      pivotY: 0.47,
+      poly: [[0, 0], [0.5, 0], [0.5, 0.33], [0.48, 0.49], [0.37, 0.54], [0.14, 0.5], [0, 0.46]]
+    },
+    "bird-08": {
+      pivotX: 0.48,
+      pivotY: 0.47,
+      poly: [[0, 0], [0.5, 0], [0.5, 0.34], [0.48, 0.5], [0.38, 0.55], [0.14, 0.52], [0, 0.48]]
+    },
+    "bird-09": {
+      pivotX: 0.47,
+      pivotY: 0.51,
+      poly: [[0, 0], [0.49, 0], [0.49, 0.38], [0.48, 0.54], [0.37, 0.6], [0.14, 0.57], [0, 0.52]]
+    },
+    "bird-10": {
+      pivotX: 0.47,
+      pivotY: 0.48,
+      poly: [[0, 0], [0.51, 0], [0.51, 0.34], [0.48, 0.5], [0.37, 0.56], [0.14, 0.52], [0, 0.48]]
+    }
+  };
+
+  function traceWingMask(c, w, h, rig) {
+    const pts = rig.poly;
+    c.beginPath();
+    c.moveTo(pts[0][0] * w, pts[0][1] * h);
+    for (let i = 1; i < pts.length; i++) {
+      c.lineTo(pts[i][0] * w, pts[i][1] * h);
+    }
+    c.closePath();
+  }
+
+  function buildBirdRig(birdId, img) {
+    if (!img || !img.complete || img.naturalWidth === 0) return null;
+    try {
+      const rig = BIRD_WING_RIGS[birdId] || DEFAULT_WING_RIG;
+      const w = img.naturalWidth;
+      const h = img.naturalHeight;
+
+      // Body layer (whole bird with upper wing erased cleanly)
+      const bodyCanvas = document.createElement("canvas");
+      bodyCanvas.width = w;
+      bodyCanvas.height = h;
+      const bCtx = bodyCanvas.getContext("2d");
+      bCtx.drawImage(img, 0, 0, w, h);
+      bCtx.globalCompositeOperation = "destination-out";
+      // Soft feather edge on the body cutout so shoulder stays smooth
+      bCtx.filter = "blur(2.5px)";
+      traceWingMask(bCtx, w, h, rig);
+      bCtx.fill();
+      bCtx.filter = "none";
+      // Keep a tiny rounded shoulder anchor intact on the body
+      bCtx.globalCompositeOperation = "source-over";
+      bCtx.save();
+      bCtx.beginPath();
+      bCtx.ellipse(rig.pivotX * w + w * 0.025, rig.pivotY * h + h * 0.03, w * 0.085, h * 0.075, -0.35, 0, Math.PI * 2);
+      bCtx.clip();
+      bCtx.drawImage(img, 0, 0, w, h);
+      bCtx.restore();
+
+      // Wing layer (isolated upper-left wing with crisp feathered pivot base)
+      const wingCanvas = document.createElement("canvas");
+      wingCanvas.width = w;
+      wingCanvas.height = h;
+      const wCtx = wingCanvas.getContext("2d");
+      wCtx.drawImage(img, 0, 0, w, h);
+      wCtx.globalCompositeOperation = "destination-in";
+      wCtx.filter = "blur(1.5px)";
+      traceWingMask(wCtx, w, h, rig);
+      wCtx.fill();
+      wCtx.filter = "none";
+
+      // Dimmed back-wing silhouette for true 3D depth during flapping
+      const backWingCanvas = document.createElement("canvas");
+      backWingCanvas.width = w;
+      backWingCanvas.height = h;
+      const bwCtx = backWingCanvas.getContext("2d");
+      bwCtx.drawImage(wingCanvas, 0, 0);
+      bwCtx.globalCompositeOperation = "source-atop";
+      bwCtx.fillStyle = "rgba(15, 23, 42, 0.28)";
+      bwCtx.fillRect(0, 0, w, h);
+
+      const built = { bodyCanvas, wingCanvas, backWingCanvas, rig, w, h };
+      rigCache.set(birdId, built);
+      return built;
+    } catch {
+      return null;
+    }
+  }
 
   function preloadSprites(onProgress) {
     BIRDS.forEach((b) => {
       const img = new Image();
       img.decoding = "async";
       img.onload = () => {
+        buildBirdRig(b.id, img);
         loadedCount++;
         if (onProgress) onProgress(loadedCount, BIRDS.length);
       };
@@ -465,8 +604,21 @@ window.FLAPZO_RENDERER = (() => {
   }
 
   function drawBird(ctx, birdCfg, birdState, time) {
-    const { x, y, size, angle, scaleX, scaleY, flapPulse } = birdState;
+    const {
+      x,
+      y,
+      size,
+      angle,
+      scaleX,
+      scaleY,
+      flapPulse,
+      wingAngle = 0,
+      wingScaleY = 1,
+      wingSkew = 0,
+      swooshAlpha = 0
+    } = birdState;
     const img = spriteCache.get(birdCfg.id);
+    const rigData = rigCache.get(birdCfg.id) || (img && img.complete && img.naturalWidth > 0 ? buildBirdRig(birdCfg.id, img) : null);
 
     ctx.save();
     ctx.translate(x, y);
@@ -481,7 +633,7 @@ window.FLAPZO_RENDERER = (() => {
     ctx.arc(0, 0, auraRadius, 0, Math.PI * 2);
     ctx.fill();
 
-    // Mythic Solar Sovereign rotating halo rays
+    // Mythic Osairam rotating halo rays
     if (birdCfg.halo) {
       ctx.save();
       ctx.rotate(time * 0.9);
@@ -499,15 +651,62 @@ window.FLAPZO_RENDERER = (() => {
 
     // Dynamic 3D pitch/roll + flap squash-and-stretch
     ctx.rotate(angle);
-    const bobStretch = 1 + Math.sin(flapPulse) * 0.06;
-    ctx.scale(scaleX / bobStretch, scaleY * bobStretch);
+    const bobStretch = 1 + Math.sin(flapPulse) * 0.05;
+    const bodyBank = 1 + Math.abs(wingAngle) * 0.05;
+    ctx.scale((scaleX / bobStretch) * bodyBank, scaleY * bobStretch);
 
-    // Subtle ground/wing drop shadow offset for crisp figure-ground pop
-    if (img && img.complete && img.naturalWidth > 0) {
+    const drawSize = size * 1.24;
+    const halfDraw = drawSize * 0.5;
+
+    // Tactile wing-swoosh motion arc behind bird on tap
+    if (swooshAlpha > 0.04) {
+      ctx.save();
+      ctx.globalAlpha = swooshAlpha * 0.72;
+      ctx.strokeStyle = birdCfg.trailColors[0] || "#ffffff";
+      ctx.lineWidth = Math.max(2, size * 0.055);
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.arc(-size * 0.14, -size * 0.08, size * 0.56, Math.PI * 0.95, Math.PI * 1.48);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (rigData) {
+      const { bodyCanvas, wingCanvas, backWingCanvas, rig } = rigData;
+      const px = -halfDraw + rig.pivotX * drawSize;
+      const py = -halfDraw + rig.pivotY * drawSize;
+
+      // 1) Back wing (offset behind body, slightly out of phase for 3D depth)
+      ctx.save();
+      ctx.translate(px + size * 0.075, py - size * 0.045);
+      ctx.rotate(wingAngle * 0.9 - 0.12);
+      ctx.transform(1, 0, wingSkew * 0.7, Math.max(0.45, wingScaleY * 0.94), 0, 0);
+      ctx.drawImage(backWingCanvas, -rig.pivotX * drawSize, -rig.pivotY * drawSize, drawSize, drawSize);
+      ctx.restore();
+
+      // 2) Bird body with crisp drop shadow
+      ctx.save();
+      ctx.shadowColor = "rgba(0,0,0,0.3)";
+      ctx.shadowBlur = 9;
+      ctx.shadowOffsetY = 5;
+      ctx.drawImage(bodyCanvas, -halfDraw, -halfDraw, drawSize, drawSize);
+      ctx.restore();
+
+      // 3) Front wing with full 3D downstroke rotation, foreshortening & skew
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(wingAngle);
+      ctx.transform(1, 0, wingSkew, Math.max(0.42, wingScaleY), 0, 0);
+      ctx.shadowColor = "rgba(0,0,0,0.18)";
+      ctx.shadowBlur = 5;
+      ctx.shadowOffsetY = 2;
+      ctx.drawImage(wingCanvas, -rig.pivotX * drawSize, -rig.pivotY * drawSize, drawSize, drawSize);
+      ctx.restore();
+    } else if (img && img.complete && img.naturalWidth > 0) {
       ctx.shadowColor = "rgba(0,0,0,0.32)";
       ctx.shadowBlur = 10;
       ctx.shadowOffsetY = 5;
-      ctx.drawImage(img, -size * 0.62, -size * 0.62, size * 1.24, size * 1.24);
+      ctx.drawImage(img, -halfDraw, -halfDraw, drawSize, drawSize);
     } else {
       // Crisp instant procedural fallback while sprite decodes
       ctx.fillStyle = birdCfg.fallbackColor;

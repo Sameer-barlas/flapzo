@@ -59,7 +59,13 @@ window.FLAPZO_GAME = (() => {
     angle: 0,
     scaleX: 1,
     scaleY: 1,
-    flapPulse: 0
+    flapPulse: 0,
+    wingPhase: 0,
+    wingAngle: 0,
+    wingScaleY: 1,
+    wingSkew: 0,
+    flapBoost: 0,
+    swooshAlpha: 0
   };
 
   function resize() {
@@ -239,9 +245,13 @@ window.FLAPZO_GAME = (() => {
 
     const diff = getDiffConfig();
     bird.vy = diff.jumpVelocity;
-    bird.scaleX = 0.82;
-    bird.scaleY = 1.22;
+    bird.scaleX = 0.86;
+    bird.scaleY = 1.18;
     bird.flapPulse = 0;
+    // Kick off a snappy 3D wing downstroke
+    bird.wingPhase = 0.15;
+    bird.flapBoost = 1.0;
+    bird.swooshAlpha = 0.85;
 
     window.FLAPZO_AUDIO.playFlap();
     vibrate(8);
@@ -415,8 +425,17 @@ window.FLAPZO_GAME = (() => {
     bird.scaleX += (1 - bird.scaleX) * Math.min(1, dt * 11);
     bird.scaleY += (1 - bird.scaleY) * Math.min(1, dt * 11);
     bird.flapPulse += dt * 12;
+    bird.flapBoost = Math.max(0, bird.flapBoost - dt * 2.4);
+    bird.swooshAlpha = Math.max(0, bird.swooshAlpha - dt * 3.8);
 
+    // 3D wing-flap kinematics: brisk on tap/climb, gentle while hovering/gliding
     if (mode === "menu" || mode === "ready") {
+      bird.wingPhase += dt * 7.2;
+      const s = Math.sin(bird.wingPhase);
+      bird.wingAngle = (s * 0.5 + 0.5) * -0.58 + 0.12; // swings smoothly from raised to lowered
+      bird.wingScaleY = 0.82 + 0.18 * Math.cos(bird.wingPhase);
+      bird.wingSkew = s * 0.1;
+
       const idleSpeed = 85;
       scrollX += idleSpeed * dt;
       bird.y = groundY * 0.44 + Math.sin(time * 2.8) * 14;
@@ -438,6 +457,11 @@ window.FLAPZO_GAME = (() => {
         bird.vy += 1200 * dt;
         bird.y = Math.min(groundY - bird.size * 0.3, bird.y + bird.vy * dt);
         bird.angle = Math.min(1.25, bird.angle + dt * 5);
+        // Wings flutter loosely on tumble
+        bird.wingPhase += dt * 10;
+        bird.wingAngle = -0.35 + Math.sin(bird.wingPhase) * 0.22;
+        bird.wingScaleY = 0.86;
+        bird.wingSkew = 0.06;
       }
       return;
     }
@@ -450,6 +474,33 @@ window.FLAPZO_GAME = (() => {
     bird.vy += diff.gravity * dt;
     bird.vy = Math.min(bird.vy, 760);
     bird.y += bird.vy * dt;
+
+    // Dynamic wing motion tied to tap boost + vertical velocity
+    const isClimbing = bird.vy < -40;
+    const flapSpeed = bird.flapBoost > 0.15 ? 21 : isClimbing ? 13 : 6.2;
+    bird.wingPhase += dt * flapSpeed;
+    const wave = Math.sin(bird.wingPhase);
+    const cosWave = Math.cos(bird.wingPhase);
+
+    if (bird.flapBoost > 0.1) {
+      // Strong, sweeping downstroke on tap with 3D foreshortening
+      const power = 0.55 + bird.flapBoost * 0.45;
+      const targetWingAngle = -0.95 * power + Math.max(0, wave) * 0.45 * power;
+      bird.wingAngle += (targetWingAngle - bird.wingAngle) * Math.min(1, dt * 22);
+      bird.wingScaleY = 0.52 + 0.48 * Math.abs(cosWave);
+      bird.wingSkew = 0.18 * bird.flapBoost + wave * 0.08;
+    } else if (isClimbing) {
+      const targetWingAngle = -0.52 + wave * 0.42;
+      bird.wingAngle += (targetWingAngle - bird.wingAngle) * Math.min(1, dt * 14);
+      bird.wingScaleY = 0.72 + 0.28 * Math.abs(cosWave);
+      bird.wingSkew = wave * 0.12;
+    } else {
+      // Glide posture with subtle aerodynamic flutter as the bird descends
+      const glideAngle = 0.08 + wave * 0.14;
+      bird.wingAngle += (glideAngle - bird.wingAngle) * Math.min(1, dt * 9);
+      bird.wingScaleY = 0.9 + 0.1 * cosWave;
+      bird.wingSkew = -0.04 + wave * 0.04;
+    }
 
     // Velocity-based smooth pitch tilt
     const targetAngle = Math.max(-0.48, Math.min(1.12, bird.vy / 560));
@@ -572,6 +623,12 @@ window.FLAPZO_GAME = (() => {
     bird.angle = 0;
     bird.scaleX = 1;
     bird.scaleY = 1;
+    bird.wingPhase = 0;
+    bird.wingAngle = 0;
+    bird.wingScaleY = 1;
+    bird.wingSkew = 0;
+    bird.flapBoost = 0;
+    bird.swooshAlpha = 0;
     bird.x = Math.round(Math.max(82, Math.min(viewW * 0.28, 260)));
     bird.y = groundY * 0.44;
     shakeTimer = 0;

@@ -16,16 +16,16 @@ A fast, mobile-ready, 3D-styled redesign of **myflappybird** — zero frameworks
 ## Bird Unlock Roster
 | Level | Bird | Unlock Best Score | Rarity |
 |---:|---|---:|---|
-| 1 | Sunny Pip | 0 (Starter) | Common |
-| 2 | Azure Dart | 5 | Common |
-| 3 | Emerald Crest | 12 | Uncommon |
-| 4 | Coral Spark | 20 | Uncommon |
-| 5 | Amethyst Wing | 30 | Rare |
-| 6 | Frost Owl | 45 | Rare |
-| 7 | Magma Phoenix | 65 | Epic |
-| 8 | Volt Falcon | 90 | Epic |
-| 9 | Astral Swan | 120 | Legendary |
-| 10 | Solar Sovereign | 160 | Mythic |
+| 1 | Hafsa | 0 (Starter) | Common |
+| 2 | Azka | 5 | Common |
+| 3 | Eizel | 12 | Uncommon |
+| 4 | Yashfa | 20 | Uncommon |
+| 5 | Sumaika | 30 | Rare |
+| 6 | Hania | 45 | Rare |
+| 7 | Maleeha | 65 | Epic |
+| 8 | Erha | 90 | Epic |
+| 9 | Khirad | 120 | Legendary |
+| 10 | Osairam | 160 | Mythic |
 
 ## Controls
 - **Desktop**: `Space`, `↑`, `W`, or Left-Click anywhere on the canvas (`P`/`Esc` to pause, `R` to restart)

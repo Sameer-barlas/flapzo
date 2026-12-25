@@ -4,7 +4,7 @@ window.FLAPZO_CONFIG = (() => {
     {
       id: "bird-01",
       level: 1,
-      name: "Sunny Pip",
+      name: "Hafsa",
       title: "Morning Canary",
       unlockScore: 0,
       rarity: "Common",
@@ -19,7 +19,7 @@ window.FLAPZO_CONFIG = (() => {
     {
       id: "bird-02",
       level: 2,
-      name: "Azure Dart",
+      name: "Azka",
       title: "Sky Swift",
       unlockScore: 5,
       rarity: "Common",
@@ -34,7 +34,7 @@ window.FLAPZO_CONFIG = (() => {
     {
       id: "bird-03",
       level: 3,
-      name: "Emerald Crest",
+      name: "Eizel",
       title: "Jungle Parrot",
       unlockScore: 12,
       rarity: "Uncommon",
@@ -49,7 +49,7 @@ window.FLAPZO_CONFIG = (() => {
     {
       id: "bird-04",
       level: 4,
-      name: "Coral Spark",
+      name: "Yashfa",
       title: "Sunset Robin",
       unlockScore: 20,
       rarity: "Uncommon",
@@ -64,7 +64,7 @@ window.FLAPZO_CONFIG = (() => {
     {
       id: "bird-05",
       level: 5,
-      name: "Amethyst Wing",
+      name: "Sumaika",
       title: "Twilight Songbird",
       unlockScore: 30,
       rarity: "Rare",
@@ -79,7 +79,7 @@ window.FLAPZO_CONFIG = (() => {
     {
       id: "bird-06",
       level: 6,
-      name: "Frost Owl",
+      name: "Hania",
       title: "Glacier Keeper",
       unlockScore: 45,
       rarity: "Rare",
@@ -94,7 +94,7 @@ window.FLAPZO_CONFIG = (() => {
     {
       id: "bird-07",
       level: 7,
-      name: "Magma Phoenix",
+      name: "Maleeha",
       title: "Ember Herald",
       unlockScore: 65,
       rarity: "Epic",
@@ -109,7 +109,7 @@ window.FLAPZO_CONFIG = (() => {
     {
       id: "bird-08",
       level: 8,
-      name: "Volt Falcon",
+      name: "Erha",
       title: "Storm Striker",
       unlockScore: 90,
       rarity: "Epic",
@@ -124,7 +124,7 @@ window.FLAPZO_CONFIG = (() => {
     {
       id: "bird-09",
       level: 9,
-      name: "Astral Swan",
+      name: "Khirad",
       title: "Nebula Voyager",
       unlockScore: 120,
       rarity: "Legendary",
@@ -139,7 +139,7 @@ window.FLAPZO_CONFIG = (() => {
     {
       id: "bird-10",
       level: 10,
-      name: "Solar Sovereign",
+      name: "Osairam",
       title: "Crown of the Sky",
       unlockScore: 160,
       rarity: "Mythic",

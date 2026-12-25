@@ -156,11 +156,70 @@ window.FLAPZO_PWA = (() => {
       });
     }
 
-    // Register Service Worker for offline play & fast repeat load
+    // Register Service Worker with zero HTTP-cache lag and automatic background updates
     if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      let refreshing = false;
+      const hadController = Boolean(navigator.serviceWorker.controller);
+
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (!hadController || refreshing) return;
+        const mode = window.FLAPZO_GAME && window.FLAPZO_GAME.getState
+          ? window.FLAPZO_GAME.getState().mode
+          : "menu";
+        // Avoid interrupting an active flight; refresh cleanly otherwise
+        if (mode !== "playing") {
+          refreshing = true;
+          window.location.reload();
+        } else {
+          // Reload once the player returns from gameplay
+          const checkIdle = setInterval(() => {
+            const cur = window.FLAPZO_GAME.getState().mode;
+            if (cur !== "playing" && !refreshing) {
+              clearInterval(checkIdle);
+              refreshing = true;
+              window.location.reload();
+            }
+          }, 800);
+        }
       });
+
+      const registerAndCheck = () => {
+        navigator.serviceWorker
+          .register("./sw.js", { updateViaCache: "none" })
+          .then((reg) => {
+            if (reg.waiting) {
+              reg.waiting.postMessage({ type: "SKIP_WAITING" });
+            }
+            reg.addEventListener("updatefound", () => {
+              const nw = reg.installing;
+              if (!nw) return;
+              nw.addEventListener("statechange", () => {
+                if (nw.state === "installed" && navigator.serviceWorker.controller) {
+                  nw.postMessage({ type: "SKIP_WAITING" });
+                }
+              });
+            });
+            // Force immediate update check on open
+            reg.update().catch(() => {});
+
+            // Re-check for updates whenever user resumes the installed app
+            document.addEventListener("visibilitychange", () => {
+              if (document.visibilityState === "visible") {
+                reg.update().catch(() => {});
+              }
+            });
+            window.addEventListener("online", () => {
+              reg.update().catch(() => {});
+            });
+          })
+          .catch(() => {});
+      };
+
+      if (document.readyState === "complete") {
+        registerAndCheck();
+      } else {
+        window.addEventListener("load", registerAndCheck);
+      }
     }
 
     window.addEventListener("beforeinstallprompt", (e) => {
